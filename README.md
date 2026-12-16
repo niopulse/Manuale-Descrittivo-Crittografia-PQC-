@@ -10,6 +10,7 @@ Guida di ripasso personale, divisa in livelli: si parte dalle basi della crittog
 - [Livello 3 — Come funzionano (senza dimostrazioni)](#livello-3--come-funzionano-senza-dimostrazioni)
 - [Livello 4 — PQC nella pratica: Linux, SSH e TLS](#livello-4--pqc-nella-pratica-linux-ssh-e-tls)
 - [Livello 5 — Migrazione e lavoro](#livello-5--migrazione-e-lavoro)
+- [Comandi rapidi da terminale](#comandi-rapidi-da-terminale)
 - [Glossario rapido](#glossario-rapido)
 - [Domande da colloquio](#domande-da-colloquio)
 
@@ -199,6 +200,43 @@ Struttura in quattro frasi:
 2. **Standard**: ML-KEM per le chiavi, ML-DSA e SLH-DSA per le firme (FIPS 203/204/205, 2024).
 3. **Pratica**: transizione ibrida già attiva in OpenSSH e TLS 1.3; chiavi e firme molto più grandi.
 4. **Metodo**: inventario crittografico, priorità ai dati a lunga vita, crypto-agility.
+
+---
+
+## Comandi rapidi da terminale
+
+**Verificare cosa supporta il sistema**
+```bash
+openssl version
+ssh -Q kex | grep -iE 'sntrup|mlkem'
+openssl list -kem-algorithms          # OpenSSL 3.5+
+openssl list -signature-algorithms    # OpenSSL 3.5+
+```
+
+**Generare chiavi PQC (OpenSSL 3.5+)**
+```bash
+openssl genpkey -algorithm ML-KEM-768 -out kem.pem
+openssl genpkey -algorithm ML-DSA-65 -out firma.pem
+openssl pkey -in firma.pem -pubout -out firma_pub.pem
+```
+
+**Firmare e verificare un documento**
+```bash
+openssl dgst -sha256 -sign firma.pem -out doc.sig documento.txt
+openssl dgst -sha256 -verify firma_pub.pem -signature doc.sig documento.txt
+```
+
+**Controllare la PQC nelle connessioni**
+```bash
+ssh -vvv utente@host                                   # cerca: kex: algorithm
+openssl s_client -connect esempio.it:443 -groups X25519MLKEM768
+```
+
+**Classici da non dimenticare**
+```bash
+ssh-keygen -t ed25519
+openssl x509 -in cert.pem -text -noout
+```
 
 ---
 
